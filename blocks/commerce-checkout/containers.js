@@ -81,6 +81,8 @@ import {
   rootLink,
 } from '../../scripts/commerce.js';
 
+import AddressValidation from '@dropins/storefront-checkout/containers/AddressValidation.js';
+
 // Constants
 import {
   ADDRESS_INPUT_DEBOUNCE_TIME,
@@ -990,3 +992,16 @@ export const renderOrderConfirmationFooterButton = async (container) => renderCo
     href: rootLink('/'),
   })(container),
 );
+
+/**
+ * Renders the AddressValidation container in its own host element
+ * @param {HTMLElement} container - DOM element to render into
+ */
+export const renderAddressValidation = async (
+  container,
+  { suggestedAddress, handleSelectedAddress },
+) =>
+  CheckoutProvider.render(AddressValidation, {
+    suggestedAddress,
+    handleSelectedAddress,
+  })(container);

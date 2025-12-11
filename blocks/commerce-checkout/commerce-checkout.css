@@ -69,6 +69,10 @@
     display: none;
 }
 
+.modal-content .checkout-address-validation {
+    padding: var(--spacing-big);
+}
+
 /* Hide main containers when the cart is empty or there is a server error */
 .checkout__content--error .checkout__merged-cart-banner,
 .checkout__content--error .checkout__out-of-stock,
