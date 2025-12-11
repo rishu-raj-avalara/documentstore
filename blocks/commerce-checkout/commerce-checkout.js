@@ -8,6 +8,8 @@ import { initReCaptcha } from '@dropins/tools/recaptcha.js';
 // Order Dropin Modules
 import * as orderApi from '@dropins/storefront-order/api.js';
 
+import * as checkoutApi from '@dropins/storefront-checkout/api.js';
+
 // Checkout Dropin Libraries
 import {
   createScopedSelector,
@@ -27,6 +29,8 @@ import {
   displayOverlaySpinner,
   removeModal,
   removeOverlaySpinner,
+  showModal,
+  validateAddress,
 } from './utils.js';
 
 // Fragment functions
@@ -44,10 +48,13 @@ import {
   renderBillToShippingAddress,
   renderCartSummaryList,
   renderCheckoutHeader,
+  unmountContainer,
+  CONTAINERS,
   renderCustomerBillingAddresses,
   renderCustomerDetails,
   renderCustomerShippingAddresses,
   renderEmptyCart,
+  renderAddressValidation,
   renderGiftOptions,
   renderLoginForm,
   renderMergedCartBanner,
@@ -190,8 +197,37 @@ export default async function decorate(block) {
         // Submit Payment Services credit card form
         await creditCardFormRef.current.submit();
       }
-      // Place order
-      await orderApi.placeOrder(cartId);
+
+      // Address validation
+      const suggestion = await validateAddress();
+      console.log('suggestion in handlePlaceOrder', suggestion);
+      if (suggestion) {
+        const container = document.createElement('div');
+        await showModal(container);
+        await renderAddressValidation(container, {
+          suggestedAddress: suggestion,
+          handleSelectedAddress: async ({ selection, address }) => {
+            if (selection === 'suggested') {
+              await checkoutApi.setShippingAddress({ address });
+              const latest = events.lastPayload('checkout/updated');
+              // Unmount shipping address form and render again with latest checkout data
+              unmountContainer(CONTAINERS.SHIPPING_ADDRESS_FORM);
+              await renderAddressForm($shippingForm, shippingFormRef, latest, placeOrder, 'shipping');
+              // shippingForm.setProps((prevProps) => ({
+              //   ...prevProps,
+              //   inputsDefaultValueSet: address,
+              // }));
+            } else {
+              // Place order
+              await orderApi.placeOrder(cartId);
+            }
+            removeModal();
+          },
+        });
+      } else {
+        // Place order
+        await orderApi.placeOrder(cartId);
+      }
     } catch (error) {
       console.error(error);
       throw error;
